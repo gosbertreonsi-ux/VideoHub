@@ -2,10 +2,11 @@
   "name": "videohub",
   "version": "0.1.0",
   "private": true,
-    "scripts": {
+  "scripts": {
     "dev": "next dev",
-    "build": "npx prisma generate && next build",
-    "start": "next start"
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "typecheck": "prisma generate && tsc --noEmit"
   },
   "dependencies": {
     "@prisma/client": "^5.10.0",
