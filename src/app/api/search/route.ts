@@ -12,10 +12,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    // 📊 Log search string into database metrics for popular queries cache tracking
-    await prisma.searchLog.create({
-      data: { term: query.trim().toLowerCase() }
-    });
+    // Search metrics require a separate schema migration.
 
     let games = [];
 
