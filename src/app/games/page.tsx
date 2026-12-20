@@ -31,7 +31,7 @@ export default async function GamesLibraryPage({ searchParams }: LibraryPageProp
         // 2. A-Z Alphabetic Initial Letter Filter Channel
         activeLetter !== 'ALL' ? (
           activeLetter === '0-9' 
-            ? { name: { string_starts_with: '0' } } // Fallback logic indicator matching digit rows
+            ? { OR: Array.from('0123456789', digit => ({ name: { startsWith: digit } })) } // Fallback logic indicator matching digit rows
             : { name: { startsWith: activeLetter, mode: 'insensitive' } }
         ) : {},
         // 3. Media Source Type Filter Channel
