@@ -23,7 +23,8 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
     if (!isAdmin()) redirect('/?error=unauthorized_admin_access');
 
     const name = formData.get('name') as string;
-    const slug = formData.get('slug') as string ? formData.get('slug')?.toString().toLowerCase().trim() : '';
+    const slugInput = formData.get('slug');
+    const slug = typeof slugInput === 'string' ? slugInput.toLowerCase().trim() : '';
     const synopsis = formData.get('synopsis') as string;
     const posterUrl = formData.get('posterUrl') as string;
     const releaseYear = parseInt(formData.get('releaseYear') as string);
