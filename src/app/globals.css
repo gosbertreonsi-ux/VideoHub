@@ -115,3 +115,20 @@ body {
 @keyframes cinema-in{from{opacity:.3}to{opacity:1}}
 @media(max-width:700px){.cinema-title{top:6%;max-width:88%}.cinema-title h1{font-size:clamp(2.8rem,12vw,5rem)}.cinema-summary{top:auto;bottom:19%;left:5%;width:80%;font-size:13px}.cinema-summary p{-webkit-line-clamp:3}.cinema-meta{bottom:7%;display:flex;flex-wrap:wrap;max-width:90%;gap:6px}.cinema-meta span{gap:4px}.cinema-play{width:68px;height:68px;top:43%}.cinema-dock{bottom:10px;justify-content:flex-start}.cinema-dock a,.cinema-dock button{padding:10px;font-size:11px}.cinema-content{padding:20px 4vw}.cinema-art{object-position:50% 35%}}
 @media(prefers-reduced-motion:reduce){.cinema-art{animation:none}}
+
+/* Unified warm cinematic grade across every route; preserve original video colors. */
+.cinema-body{--bg:#100b09;--bg-elevated:#21140f;--panel:#281a13;--accent:#e8a744;--gold:#f4c36a;--text-muted:#c4afa0;--text-dim:#a38a79;--success:#a9c58c;--purple:#d6a0a0;background:radial-gradient(ellipse at 85% 0%,#452015 0%,#1d110d 40%,#100b09 78%);color:#f7eee6}
+.cinema-body .cinema-content{color:#f7eee6}
+.cinema-body .cinema-art{filter:sepia(.18) saturate(1.12) contrast(1.06) brightness(.94)}
+.cinema-body .cinema-content img:not(.cinema-art){filter:sepia(.13) saturate(1.06) contrast(1.04)}
+.cinema-body .cinema-shade{background:linear-gradient(90deg,#210b08a8,transparent 52%,#240e0a65),linear-gradient(0deg,#100b09 0%,transparent 42%,#3b170d38 100%)}
+.cinema-body .cinema-dock{background:#241711ed;border-color:#d6a36a40}
+.cinema-body .cinema-content :is(.bg-gray-900,.bg-gray-800,.bg-\[\#090d16\],.bg-\[\#0d121c\],.bg-\[\#0b0e14\],.bg-\[\#111724\],.bg-\[\#1b2436\],.bg-\[\#07090e\]){background-color:var(--panel)}
+.cinema-body .cinema-content :is(.text-cyan-400,.text-emerald-400){color:var(--accent)}
+.cinema-body .cinema-content :is(.bg-cyan-700,.bg-cyan-800){background-color:#a85b22;color:#fff}
+.cinema-body .cinema-content :is(.text-gray-500,.text-gray-600){color:var(--text-dim)}
+.cinema-body .cinema-content :is(.text-gray-400,.text-gray-300){color:var(--text-muted)}
+.cinema-body .cinema-content :is(.border-gray-700,.border-gray-800){border-color:#a6754e40}
+.cinema-body .cinema-content :is(input,select,textarea){color:#f7eee6;background-color:#1b110d;border-color:#9b694b55}
+.cinema-body .cinema-content :is(input,select,textarea):focus-visible,.cinema-body :is(a,button):focus-visible{outline:2px solid #efb33d;outline-offset:3px}
+.cinema-body video,.cinema-body iframe{filter:none}
