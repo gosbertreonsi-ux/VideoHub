@@ -1,92 +1,13 @@
-import React from 'react';
+import { db } from '../../lib/db';
 import { VideoCard } from '../../components/VideoCard';
-
-// Simulated state matching items synced to your Neon cloud database
-const completeCloudInventory = [
-  {
-    id: 'c1',
-    name: 'Cosmos Voyage 4K',
-    slug: 'cosmos-voyage-4k',
-    posterUrl: 'https://unsplash.com',
-    sourceType: 'OWN' as const,
-    license: 'SELF_OWNED' as const,
-    releaseYear: 2026,
-    genre: 'Sci-Fi'
-  },
-  {
-    id: 'c2',
-    name: 'Cyberpunk Drone Flight',
-    slug: 'cyberpunk-drone-flight',
-    posterUrl: 'https://unsplash.com',
-    sourceType: 'YOUTUBE' as const,
-    license: 'EMBED_ONLY' as const,
-    releaseYear: 2025,
-    genre: 'Action'
-  }
-];
-
-export default function BrowsePage({
-  searchParams
-}: {
-  searchParams: { type?: string; genre?: string }
-}) {
-  // 🏎️ High-performance server-side filter logic execution loop
-  const filteredInventory = completeCloudInventory.filter(item => {
-    if (searchParams.type && item.sourceType !== searchParams.type.toUpperCase()) return false;
-    if (searchParams.genre && item.genre !== searchParams.genre) return false;
-    return true;
-  });
-
-  const activeGenre = searchParams.genre || 'All Genres';
-  const activeType = searchParams.type ? searchParams.type.toUpperCase() : 'All Formats';
-
-  return (
-    <div className="space-y-8">
-      {/* 🧭 Browser Navigation Header Context */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-6">
-        <div>
-          <h1 className="text-2xl font-extrabold text-white tracking-tight uppercase">
-            Browse Vault
-          </h1>
-          <p className="text-xs text-gray-500 mt-1">
-            Active filters: <span className="text-cyan-400">{activeGenre}</span> • <span className="text-cyan-400">{activeType}</span>
-          </p>
-        </div>
-
-        {/* 🎛️ AnkerGames-Style Visual Control Quick Pills */}
-        <div className="flex flex-wrap items-center gap-2">
-          <a href="/browse" className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 transition-colors">
-            All Content
-          </a>
-          <a href="/browse?type=own" className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-950 text-cyan-400 border border-cyan-800 hover:bg-cyan-900 transition-colors">
-            📥 Self-Hosted Files
-          </a>
-          <a href="/browse?type=youtube" className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-950 text-red-400 border border-red-950 hover:bg-red-900 transition-colors">
-            📺 YouTube Embeds
-          </a>
-        </div>
-      </div>
-
-      {/* 🗂️ Dynamic Grid Presentation Block */}
-      {filteredInventory.length === 0 ? (
-        <div className="text-center py-20 border border-dashed border-gray-800 rounded-xl">
-          <p className="text-sm text-gray-600">No media assets match the current active directory filter query.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-          {filteredInventory.map((item) => (
-            <VideoCard
-              key={item.id}
-              name={item.name}
-              slug={item.slug}
-              posterUrl={item.posterUrl}
-              sourceType={item.sourceType}
-              license={item.license}
-              releaseYear={item.releaseYear}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
+import type { Prisma } from '@prisma/client';
+export const dynamic='force-dynamic';
+export default async function BrowsePage({searchParams}:{searchParams:{q?:string;type?:string;genre?:string;sort?:string;page?:string}}){
+ const q=(typeof searchParams.q==='string'?searchParams.q:'').slice(0,200).trim(),type=typeof searchParams.type==='string'?searchParams.type.toUpperCase():'',genre=typeof searchParams.genre==='string'?searchParams.genre:'',sort=typeof searchParams.sort==='string'?searchParams.sort:'latest';
+ const where:Prisma.TitleWhereInput={...(type==='OWN'||type==='YOUTUBE'||type==='VIMEO'?{sourceType:type}:{}),...(genre?{genres:{some:{slug:genre}}}:{}),...(q?{OR:[{name:{contains:q,mode:'insensitive'}},{synopsis:{contains:q,mode:'insensitive'}},{embedId:q}]}:{})};
+ const [count,genres]=await Promise.all([db.title.count({where}),db.genre.findMany({orderBy:{name:'asc'}})]);
+ const pages=Math.max(1,Math.ceil(count/24)),page=Math.min(pages,Math.max(1,Math.floor(Number(searchParams.page)||1)));
+ const titles=await db.title.findMany({where,orderBy:sort==='popular'?{views:'desc'}:sort==='az'?{name:'asc'}:{createdAt:'desc'},skip:(page-1)*24,take:24});
+ const link=(p:number)=>'/browse?'+new URLSearchParams({q,type:type||'',genre,sort,page:String(p)});
+ return <main className="space-y-8"><header className="catalogue-heading"><span className="cinema-kicker">VIDEOHUB / DISCOVER</span><h1>Explore the catalogue.</h1><p>{count} titles</p></header><form className="catalogue-filters"><input name="q" aria-label="Search titles" defaultValue={q} placeholder="Search titles…" maxLength={200}/><select name="type" aria-label="Source" defaultValue={type||''}><option value="">All sources</option><option value="OWN">Self-hosted</option><option value="YOUTUBE">YouTube</option><option value="VIMEO">Vimeo</option></select><select name="genre" aria-label="Genre" defaultValue={genre}><option value="">All genres</option>{genres.map(g=><option key={g.id} value={g.slug}>{g.name}</option>)}</select><select name="sort" aria-label="Sort" defaultValue={sort}><option value="latest">Latest</option><option value="popular">Popular</option><option value="az">A–Z</option></select><button className="cinema-tag">Apply</button><a href="/browse">Reset</a></form><div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-4">{titles.map(t=><VideoCard key={t.id} {...t}/>)}</div>{!titles.length&&<p>No titles match your filters.</p>}<nav aria-label="Catalogue pages" className="flex justify-center gap-6">{page>1&&<a href={link(page-1)}>← Previous</a>}<span>{page} / {pages}</span>{page<pages&&<a href={link(page+1)}>Next →</a>}</nav></main>;
 }
