@@ -12,17 +12,17 @@ interface LibraryPageProps {
 }
 
 export default async function GamesLibraryPage({ searchParams }: LibraryPageProps) {
-  const query = searchParams.q || '';
+  const query = (searchParams.q || '').slice(0,200);
   const mode = searchParams.mode || 'title'; // title | id
   const activeLetter = searchParams.letter || 'ALL';
-  const formatFilter = searchParams.type || 'ALL';
+  const formatFilter = (searchParams.type || 'ALL').toUpperCase();
 
   // 🏎️ Direct Database Ledger Query Layer targeting Neon Cloud Tables
   const titles = await db.title.findMany({
     where: {
       AND: [
         // 1. Text Query Filter Channel
-        query ? {
+        query && mode === 'id' ? {embedId:query} : query ? {
           OR: [
             { name: { contains: query, mode: 'insensitive' } },
             { synopsis: { contains: query, mode: 'insensitive' } }
@@ -35,7 +35,7 @@ export default async function GamesLibraryPage({ searchParams }: LibraryPageProp
             : { name: { startsWith: activeLetter, mode: 'insensitive' } }
         ) : {},
         // 3. Media Source Type Filter Channel
-        formatFilter !== 'ALL' ? { sourceType: formatFilter.toUpperCase() as any } : {}
+        ['OWN','YOUTUBE','VIMEO'].includes(formatFilter) ? { sourceType: formatFilter as 'OWN'|'YOUTUBE'|'VIMEO' } : {}
       ]
     },
     orderBy: { name: 'asc' }
@@ -63,10 +63,10 @@ export default async function GamesLibraryPage({ searchParams }: LibraryPageProp
         {/* Dynamic Search Input & Mode Selection Tags */}
         <div className="space-y-3">
           <form method="GET" action="/games" className="relative flex items-center bg-[var(--bg)] border border-white/[0.06] rounded-xl overflow-hidden focus-within:border-[var(--accent)]/50 transition-all">
-            <span className="pl-4 text-gray-500">🔍</span>
+            <input type="hidden" name="mode" value={mode} /><span className="pl-4 text-gray-500">🔍</span>
             <input 
               type="text" 
-              name="q"
+              name="q" maxLength={200}
               defaultValue={query}
               placeholder="Search library assets by title keyword strings..." 
               className="w-full bg-transparent border-0 px-3 py-3.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:ring-0"
@@ -79,10 +79,10 @@ export default async function GamesLibraryPage({ searchParams }: LibraryPageProp
           {/* Search Mode Toggles */}
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-wider">
             <span className="text-[var(--text-dim)]">Search Mode:</span>
-            <a href={`/games?mode=title&q=${query}`} className={`px-2.5 py-1 rounded border ${mode === 'title' ? 'bg-[var(--accent)]/10 text-[var(--accent)] border-[var(--accent)]/30' : 'bg-white/5 border-white/10 text-gray-400'}`}>
+            <a href={`/games?mode=title&q=${encodeURIComponent(query)}`} className={`px-2.5 py-1 rounded border ${mode === 'title' ? 'bg-[var(--accent)]/10 text-[var(--accent)] border-[var(--accent)]/30' : 'bg-white/5 border-white/10 text-gray-400'}`}>
               Game Title
             </a>
-            <a href={`/games?mode=id&q=${query}`} className={`px-2.5 py-1 rounded border ${mode === 'id' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-white/5 border-white/10 text-gray-400'}`}>
+            <a href={`/games?mode=id&q=${encodeURIComponent(query)}`} className={`px-2.5 py-1 rounded border ${mode === 'id' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-white/5 border-white/10 text-gray-400'}`}>
               Content App ID
             </a>
           </div>

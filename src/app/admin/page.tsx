@@ -41,7 +41,9 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
       embedId = match ? match[1] : embedIdInput.trim(); // Safely isolates the clean 11 character token string
     }
 
-    if (!name || !slug) {
+    if (sourceType === 'VIMEO' && embedIdInput) embedId = embedIdInput.trim().match(/^(?:https:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?)?(\d+)$/)?.[1] ?? null;
+    const https = (value: string | null) => { try { return !!value && new URL(value).protocol === 'https:'; } catch { return false; } };
+    if (!name || name.length > 200 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 150 || !synopsis || synopsis.length > 10000 || !https(posterUrl) || !Number.isInteger(releaseYear) || releaseYear < 1888 || releaseYear > 2100 || !['OWN','YOUTUBE','VIMEO'].includes(sourceType) || !['SELF_OWNED','CC_BY','EMBED_ONLY'].includes(license) || (sourceType === 'OWN' ? !https(fileUrl) || license === 'EMBED_ONLY' : sourceType === 'YOUTUBE' ? !/^[A-Za-z0-9_-]{11}$/.test(embedId || '') : !/^\d+$/.test(embedId || ''))) {
       redirect('/admin?error=missing_required_fields');
     }
 
@@ -59,8 +61,8 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
           releaseYear,
           sourceType,
           license,
-          fileUrl,
-          embedId,
+          fileUrl: sourceType === 'OWN' ? fileUrl : null,
+          embedId: sourceType === 'OWN' ? null : embedId,
         },
       });
     } catch (error: any) {

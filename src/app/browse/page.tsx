@@ -1,41 +1,16 @@
 import React from 'react';
 import { VideoCard } from '../../components/VideoCard';
 
-// Simulated state matching items synced to your Neon cloud database
-const completeCloudInventory = [
-  {
-    id: 'c1',
-    name: 'Cosmos Voyage 4K',
-    slug: 'cosmos-voyage-4k',
-    posterUrl: 'https://unsplash.com',
-    sourceType: 'OWN' as const,
-    license: 'SELF_OWNED' as const,
-    releaseYear: 2026,
-    genre: 'Sci-Fi'
-  },
-  {
-    id: 'c2',
-    name: 'Cyberpunk Drone Flight',
-    slug: 'cyberpunk-drone-flight',
-    posterUrl: 'https://unsplash.com',
-    sourceType: 'YOUTUBE' as const,
-    license: 'EMBED_ONLY' as const,
-    releaseYear: 2025,
-    genre: 'Action'
-  }
-];
-
-export default function BrowsePage({
+import { db } from '../../lib/db';
+export const dynamic = 'force-dynamic';
+export default async function BrowsePage({
   searchParams
 }: {
   searchParams: { type?: string; genre?: string }
 }) {
   // 🏎️ High-performance server-side filter logic execution loop
-  const filteredInventory = completeCloudInventory.filter(item => {
-    if (searchParams.type && item.sourceType !== searchParams.type.toUpperCase()) return false;
-    if (searchParams.genre && item.genre !== searchParams.genre) return false;
-    return true;
-  });
+  const type = searchParams.type?.toUpperCase();
+  const filteredInventory = await db.title.findMany({where:{...(type === 'OWN' || type === 'YOUTUBE' || type === 'VIMEO' ? {sourceType:type}:{}),...(searchParams.genre ? {genres:{some:{slug:searchParams.genre}}}:{})},orderBy:{createdAt:'desc'},take:100});
 
   const activeGenre = searchParams.genre || 'All Genres';
   const activeType = searchParams.type ? searchParams.type.toUpperCase() : 'All Formats';

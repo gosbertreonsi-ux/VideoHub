@@ -58,11 +58,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
         </a>
 
         {isDownloadable && (
-          <button 
-            className="rounded-lg bg-[#111724] border border-white/5 px-3 text-gray-400 hover:bg-emerald-500/20 hover:text-emerald-400 hover:border-emerald-500/30 transition-all duration-300"
-          >
-            📥
-          </button>
+          <a href={`/title/${slug}#download`} aria-label="Download options" className="rounded-lg bg-[#111724] px-3 py-2">Download</a>
         )}
       </div>
 
