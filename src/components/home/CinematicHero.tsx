@@ -6,7 +6,7 @@ export function CinematicHero({titles}:{titles:Featured[]}){
  const t=titles[index];
  const move=(delta:number)=>setIndex(i=>(i+delta+titles.length)%titles.length);
  return <section className="cinema-hero" aria-label="Featured media">
- {t&&<img key={t.id} className="cinema-art" src={t.bannerUrl||t.posterUrl} alt=""/>}
+ {(t || process.env.NEXT_PUBLIC_PREVIEW_ARTWORK_URL) && <img key={t?.id || "preview"} className="cinema-art" src={t ? t.bannerUrl || t.posterUrl : process.env.NEXT_PUBLIC_PREVIEW_ARTWORK_URL} alt=""/>}
  <div className="cinema-shade"/>
  <div className="cinema-title"><span className="cinema-kicker">VIDEOHUB / FEATURED</span><h1>{t?.name||'Cinema without limits.'}</h1></div>
  <div className="cinema-summary"><p>{t?.synopsis||'Discover a curated library of authorized media. New titles appear here when published.'}</p><a href="/browse" className="cinema-tag">Explore catalogue</a></div>
