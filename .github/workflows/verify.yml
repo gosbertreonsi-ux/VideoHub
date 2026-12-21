@@ -30,3 +30,9 @@ jobs:
       - run: npm run typecheck
       - run: npx --no-install prisma db push
       - run: npm run build
+      - name: Runtime integration smoke tests
+        env:
+          ADMIN_PASSWORD: ci-only-password-123456
+        run: |
+          npm run start -- --port 3010 > /tmp/videohub.log 2>&1 &
+          node scripts/smoke-test.cjs || { cat /tmp/videohub.log; exit 1; }

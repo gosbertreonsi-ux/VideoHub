@@ -3,7 +3,7 @@ import { VideoCard } from '../../components/VideoCard';
 import type { Prisma } from '@prisma/client';
 export const dynamic='force-dynamic';
 export default async function BrowsePage({searchParams}:{searchParams:{q?:string;type?:string;genre?:string;sort?:string;page?:string}}){
- const q=(searchParams.q||'').slice(0,200).trim(),type=searchParams.type?.toUpperCase(),genre=searchParams.genre||'',sort=searchParams.sort||'latest';
+ const q=(typeof searchParams.q==='string'?searchParams.q:'').slice(0,200).trim(),type=typeof searchParams.type==='string'?searchParams.type.toUpperCase():'',genre=typeof searchParams.genre==='string'?searchParams.genre:'',sort=typeof searchParams.sort==='string'?searchParams.sort:'latest';
  const where:Prisma.TitleWhereInput={...(type==='OWN'||type==='YOUTUBE'||type==='VIMEO'?{sourceType:type}:{}),...(genre?{genres:{some:{slug:genre}}}:{}),...(q?{OR:[{name:{contains:q,mode:'insensitive'}},{synopsis:{contains:q,mode:'insensitive'}},{embedId:q}]}:{})};
  const [count,genres]=await Promise.all([db.title.count({where}),db.genre.findMany({orderBy:{name:'asc'}})]);
  const pages=Math.max(1,Math.ceil(count/24)),page=Math.min(pages,Math.max(1,Math.floor(Number(searchParams.page)||1)));
