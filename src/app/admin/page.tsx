@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import React from 'react';
 import { isAdmin } from '../../lib/admin-auth';
 import { db } from '../../lib/db';
