@@ -11,7 +11,7 @@ export default async function TopChartPage() {
   });
 
   // Establishes maximum metric boundary ceiling to calculate relational percentages safely
-  const championBaseline = allTimeLeaderboard[0]?.views || 1000;
+  const championBaseline = Math.max(1, allTimeLeaderboard[0]?.views || 0);
   
   const championItem = allTimeLeaderboard[0];
   const chartRows = allTimeLeaderboard.slice(1);

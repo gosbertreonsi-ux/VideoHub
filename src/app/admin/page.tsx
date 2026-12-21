@@ -85,6 +85,32 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
     redirect('/admin?success=item_published_live');
   }
 
+  async function manage(formData: FormData) {
+    'use server';
+    if (!isAdmin()) redirect('/');
+    const action = String(formData.get('action') || '');
+    const id = String(formData.get('id') || '');
+    try {
+      if (action === 'delete' && id && formData.get('confirm') === 'yes') await db.title.delete({where:{id}});
+      else if (action === 'rename' && id) {
+        const name = String(formData.get('name') || '').trim();
+        if (!name || name.length > 200) throw new Error('Invalid name');
+        await db.title.update({where:{id},data:{name}});
+      } else if (action === 'collection') {
+        const name = String(formData.get('name') || '').trim();
+        const slug = String(formData.get('slug') || '').trim();
+        if (!name || name.length > 200 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 150) throw new Error('Invalid collection');
+        await db.collection.create({data:{name,slug}});
+      } else if (action === 'assign' && id) {
+        const collectionId = String(formData.get('collectionId') || '');
+        await db.title.update({where:{id},data:{collections:{connect:{id:collectionId}}}});
+      } else throw new Error('Invalid operation');
+    } catch { redirect('/admin?error=management_failed'); }
+    revalidatePath('/', 'layout');
+    redirect('/admin?success=managed');
+  }
+  const titles = await db.title.findMany({orderBy:{name:'asc'},take:200,select:{id:true,name:true}});
+  const collections = await db.collection.findMany({orderBy:{name:'asc'}});
   return (
     <div className="max-w-3xl mx-auto space-y-8 animate-page-entry">
       
@@ -167,6 +193,22 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
           </button>
         </div>
       </form>
+      {searchParams.success === 'managed' && <p role="status">Changes saved.</p>}
+      <section className="space-y-4">
+        <h2 className="text-xl font-bold">Manage collections</h2>
+        <form action={manage} className="flex flex-wrap gap-2">
+          <input type="hidden" name="action" value="collection"/>
+          <input name="name" required placeholder="Collection name" className="bg-gray-900 p-2"/>
+          <input name="slug" required placeholder="collection-slug" className="bg-gray-900 p-2"/>
+          <button className="bg-cyan-800 p-2 rounded">Create collection</button>
+        </form>
+        <h2 className="text-xl font-bold">Manage titles</h2>
+        {titles.map(title => <div key={title.id} className="border border-gray-700 rounded p-4 space-y-2">
+          <form action={manage} className="flex flex-wrap gap-2"><input type="hidden" name="action" value="rename"/><input type="hidden" name="id" value={title.id}/><input name="name" defaultValue={title.name} required className="bg-gray-900 p-2"/><button>Save name</button></form>
+          {collections.length > 0 && <form action={manage} className="flex gap-2"><input type="hidden" name="action" value="assign"/><input type="hidden" name="id" value={title.id}/><select name="collectionId" className="bg-gray-900 p-2">{collections.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button>Add to collection</button></form>}
+          <form action={manage} className="flex gap-2"><input type="hidden" name="action" value="delete"/><input type="hidden" name="id" value={title.id}/><label><input type="checkbox" name="confirm" value="yes" required/> Confirm deletion</label><button className="text-red-400">Delete</button></form>
+        </div>)}
+      </section>
     </div>
   );
 }

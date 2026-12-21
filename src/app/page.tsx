@@ -57,13 +57,13 @@ export default async function HomePage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <a href="/games" className="bg-[var(--panel)] border border-white/[0.06] hover:border-[var(--accent)]/50 rounded-xl p-5 block group transition-all relative overflow-hidden shadow-xl">
             <div className="text-xs font-black text-white uppercase tracking-wider group-hover:text-[var(--accent)] transition-colors">🎮 Games Library</div>
-            <p className="text-[10px] text-gray-500 mt-1">Search, index, and query the entire 1,980 text vault.</p>
+            <p className="text-[10px] text-gray-500 mt-1">Search and explore the media catalogue.</p>
             <span className="absolute bottom-4 right-4 text-xs opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all text-[var(--accent)]">➔</span>
           </a>
 
           <a href="/collections" className="bg-[var(--panel)] border border-white/[0.06] hover:border-[var(--accent)]/50 rounded-xl p-5 block group transition-all relative overflow-hidden shadow-xl">
             <div className="text-xs font-black text-white uppercase tracking-wider group-hover:text-[var(--accent)] transition-colors">📂 Curated Collections</div>
-            <p className="text-[10px] text-gray-500 mt-1">Explore hand-picked multi-terabyte playlist folders.</p>
+            <p className="text-[10px] text-gray-500 mt-1">Explore curated media collections.</p>
             <span className="absolute bottom-4 right-4 text-xs opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all text-[var(--accent)]">➔</span>
           </a>
 
@@ -74,8 +74,8 @@ export default async function HomePage() {
           </a>
 
           <a href="/trending" className="bg-[var(--panel)] border border-white/[0.06] hover:border-[var(--accent)]/50 rounded-xl p-5 block group transition-all relative overflow-hidden shadow-xl">
-            <div className="text-xs font-black text-white uppercase tracking-wider group-hover:text-[var(--accent)] transition-colors">🔥 Weekly Trending</div>
-            <p className="text-[10px] text-gray-500 mt-1">Read the custom narrative Story of the Week block.</p>
+            <div className="text-xs font-black text-white uppercase tracking-wider group-hover:text-[var(--accent)] transition-colors">🔥 Recent Trending</div>
+            <p className="text-[10px] text-gray-500 mt-1">Discover recently added popular titles.</p>
             <span className="absolute bottom-4 right-4 text-xs opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all text-[var(--accent)]">➔</span>
           </a>
         </div>
