@@ -22,7 +22,8 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
     'use server';
     if (!isAdmin()) redirect('/?error=unauthorized_admin_access');
 
-    const name = formData.get('name') as string;
+    const editId = String(formData.get('id') || '');
+    const name = String(formData.get('name') || '').trim();
     const slugInput = formData.get('slug');
     const slug = typeof slugInput === 'string' ? slugInput.toLowerCase().trim() : '';
     const synopsis = formData.get('synopsis') as string;
@@ -54,8 +55,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
 
     try {
       // 🏎️ Direct Database Ledger Ingestion Task
-      await db.title.create({
-        data: {
+      const data = {
           name,
           slug,
           synopsis,
@@ -66,8 +66,8 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
           license,
           fileUrl: sourceType === 'OWN' ? fileUrl : null,
           embedId: sourceType === 'OWN' ? null : embedId,
-        },
-      });
+        };
+      if(editId) await db.title.update({where:{id:editId},data}); else await db.title.create({data});
     } catch (error: any) {
       failed = true;
       // If code is P2002, it means a unique constraint URL slug collision happened in Postgres
@@ -104,6 +104,11 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
         const slug = String(formData.get('slug') || '').trim();
         if (!name || name.length > 200 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 150) throw new Error('Invalid collection');
         await db.collection.create({data:{name,slug}});
+      } else if (action === 'genre' && id) {
+        const genreId=String(formData.get('genreId')||'');
+        await db.title.update({where:{id},data:{genres:{connect:{id:genreId}}}});
+      } else if (action === 'unassign' && id) {
+        await db.title.update({where:{id},data:{collections:{disconnect:{id:String(formData.get('collectionId')||'')}}}});
       } else if (action === 'assign' && id) {
         const collectionId = String(formData.get('collectionId') || '');
         await db.title.update({where:{id},data:{collections:{connect:{id:collectionId}}}});
@@ -112,8 +117,9 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
     revalidatePath('/', 'layout');
     redirect('/admin?success=managed');
   }
-  const titles = await db.title.findMany({orderBy:{name:'asc'},take:200,select:{id:true,name:true}});
+  const titles = await db.title.findMany({orderBy:{name:'asc'},take:200,include:{genres:true,collections:true}});
   const collections = await db.collection.findMany({orderBy:{name:'asc'}});
+  const genres = await db.genre.findMany({orderBy:{name:'asc'}});
   return (
     <div className="max-w-3xl mx-auto space-y-8 animate-page-entry">
       
@@ -134,7 +140,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
       <div className="border-b border-white/[0.04] pb-4">
         <h1 className="text-2xl font-black text-emerald-400 uppercase tracking-tight flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          Secure Admin Terminal Ingestion Node
+          Content studio
         </h1>
         <p className="text-xs text-[var(--text-muted)] mt-1">Verified administrator identity authenticated successfully.</p>
       </div>
@@ -183,7 +189,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">YouTube Video ID or Full Link URL</label>
+            <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">YouTube / Vimeo ID or URL</label>
             <input type="text" name="embedId" placeholder="Pasted full links strip automatically..." className="w-full bg-[var(--bg)] border border-white/[0.06] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[var(--accent)]" />
           </div>
           <div className="space-y-1">
@@ -192,8 +198,8 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
           </div>
         </div>
         <div className="pt-4">
-          <button type="submit" className="w-full py-3 bg-gradient-to-r from-emerald-600 to-emerald-500 text-[#05070c] font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-lg hover:brightness-110">
-            Authorized Form Publish
+          <button type="submit" className="w-full py-3 bg-[#e8a744] text-[#05070c] font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-lg hover:brightness-110">
+            Publish title
           </button>
         </div>
       </form>
@@ -208,7 +214,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
         </form>
         <h2 className="text-xl font-bold">Manage titles</h2>
         {titles.map(title => <div key={title.id} className="border border-gray-700 rounded p-4 space-y-2">
-          <form action={manage} className="flex flex-wrap gap-2"><input type="hidden" name="action" value="rename"/><input type="hidden" name="id" value={title.id}/><input name="name" defaultValue={title.name} required className="bg-gray-900 p-2"/><button>Save name</button></form>
+          <details><summary className="cursor-pointer text-amber-300">Edit full media details</summary><form action={handleAddTitle} className="admin-edit"><input type="hidden" name="id" value={title.id}/>{(['name','slug','posterUrl','bannerUrl','fileUrl','embedId'] as const).map(k=><label key={k}>{k}<input name={k} defaultValue={title[k]||''}/></label>)}<label>Synopsis<textarea name="synopsis" defaultValue={title.synopsis}/></label><label>Year<input type="number" name="releaseYear" defaultValue={title.releaseYear}/></label><label>Source<select name="sourceType" defaultValue={title.sourceType}>{['OWN','YOUTUBE','VIMEO'].map(s=><option key={s}>{s}</option>)}</select></label><label>License<select name="license" defaultValue={title.license}>{['SELF_OWNED','CC_BY','EMBED_ONLY'].map(s=><option key={s}>{s}</option>)}</select></label><button className="cinema-tag">Save details</button></form></details>{genres.length>0&&<form action={manage} className="flex flex-wrap gap-2"><input type="hidden" name="action" value="genre"/><input type="hidden" name="id" value={title.id}/><select name="genreId" aria-label="Genre">{genres.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select><button>Add genre</button></form>}{title.collections.map(c=><form key={c.id} action={manage} className="flex gap-2"><input type="hidden" name="action" value="unassign"/><input type="hidden" name="id" value={title.id}/><input type="hidden" name="collectionId" value={c.id}/><span>{c.name}</span><button>Remove from collection</button></form>)}<form action={manage} className="flex flex-wrap gap-2"><input type="hidden" name="action" value="rename"/><input type="hidden" name="id" value={title.id}/><input name="name" defaultValue={title.name} required className="bg-gray-900 p-2"/><button>Save name</button></form>
           {collections.length > 0 && <form action={manage} className="flex gap-2"><input type="hidden" name="action" value="assign"/><input type="hidden" name="id" value={title.id}/><select name="collectionId" className="bg-gray-900 p-2">{collections.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button>Add to collection</button></form>}
           <form action={manage} className="flex gap-2"><input type="hidden" name="action" value="delete"/><input type="hidden" name="id" value={title.id}/><label><input type="checkbox" name="confirm" value="yes" required/> Confirm deletion</label><button className="text-red-400">Delete</button></form>
         </div>)}
