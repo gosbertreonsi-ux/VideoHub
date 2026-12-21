@@ -1,9 +1,3 @@
-import { NextRequest, NextResponse } from 'next/server';
-export function middleware(request: NextRequest) {
-  const password = process.env.ADMIN_PASSWORD;
-  if (!password || password.length < 16) return new NextResponse('Admin access is not configured',{status:503});
-  const expected = 'Basic '+btoa('admin:'+password);
-  if (request.headers.get('authorization') !== expected) return new NextResponse('Authentication required',{status:401,headers:{'WWW-Authenticate':'Basic realm="VideoHub", charset="UTF-8"','Cache-Control':'no-store'}});
-  return NextResponse.next();
-}
-export const config = { matcher: ['/admin/:path*'] };
+import {NextRequest,NextResponse} from 'next/server';
+export function middleware(request:NextRequest){if(request.nextUrl.pathname==='/admin/login'||request.cookies.has('vh_admin')||request.headers.has('authorization'))return NextResponse.next();return NextResponse.redirect(new URL('/admin/login',request.url))}
+export const config={matcher:['/admin/:path*']};

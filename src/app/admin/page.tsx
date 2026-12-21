@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 import React from 'react';
+import {cookies} from 'next/headers';
 import { isAdmin } from '../../lib/admin-auth';
 import { db } from '../../lib/db';
 import { revalidatePath } from 'next/cache';
@@ -15,13 +16,13 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
   const authorized = isAdmin(); 
 
   if (!authorized) {
-    redirect('/?error=unauthorized_admin_access');
+    redirect('/admin/login');
   }
 
   // Secure Server Action pipeline to safely ingest data parameters into Neon Cloud
   async function handleAddTitle(formData: FormData) {
     'use server';
-    if (!isAdmin()) redirect('/?error=unauthorized_admin_access');
+    if (!isAdmin()) redirect('/admin/login');
 
     const editId = String(formData.get('id') || '');
     const name = String(formData.get('name') || '').trim();
@@ -118,6 +119,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
     revalidatePath('/', 'layout');
     redirect('/admin?success=managed');
   }
+  async function logout(){'use server';cookies().delete('vh_admin');redirect('/admin/login')}
   const titles = await db.title.findMany({orderBy:{name:'asc'},take:200,include:{genres:true,collections:true}});
   const collections = await db.collection.findMany({orderBy:{name:'asc'}});
   const genres = await db.genre.findMany({orderBy:{name:'asc'}});
@@ -143,7 +145,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           Content studio
         </h1>
-        <p className="text-xs text-[var(--text-muted)] mt-1">Verified administrator identity authenticated successfully.</p>
+        <p className="text-xs text-[var(--text-muted)] mt-1">Verified administrator identity authenticated successfully.</p><form action={logout}><button className="cinema-tag">Sign out</button></form>
       </div>
 
       <form action={handleAddTitle} className="bg-[var(--panel)] border border-white/[0.04] rounded-2xl p-6 md:p-8 space-y-4 shadow-2xl">

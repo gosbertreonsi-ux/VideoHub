@@ -10,7 +10,7 @@ async function main(){
  const r=await fetch(base+'/api/search?q=CI%20Smoke');assert.equal(r.status,200);const rows=await r.json();assert(rows.some(t=>t.slug==='ci-smoke-title'));assert(rows.every(t=>!('fileUrl' in t)));
  assert.equal((await fetch(base+'/api/search?q='+'x'.repeat(201))).status,400);
  assert.equal((await fetch(base+'/title/nonexistent-ci-title')).status,404);
- assert.equal((await fetch(base+'/admin',{redirect:'manual'})).status,401);
+ assert.equal((await fetch(base+'/admin',{redirect:'manual'})).status,307);
  const auth='Basic '+Buffer.from('admin:'+process.env.ADMIN_PASSWORD).toString('base64');
  assert.equal((await fetch(base+'/admin',{headers:{Authorization:auth},redirect:'manual'})).status,200);
  console.log('PASS search, validation, missing title and admin access');
