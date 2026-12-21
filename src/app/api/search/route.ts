@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { db as prisma } from '../../../lib/db';
+export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -36,7 +35,7 @@ export async function GET(request: Request) {
       });
     }
 
-    return NextResponse.json(games, { status: 200 });
+    return NextResponse.json(games.map(({ fileSizeBytes, ...game }) => ({ ...game, fileSizeBytes: fileSizeBytes?.toString() ?? null })), { status: 200 });
   } catch (error) {
     return NextResponse.json({ error: 'Search highway pipeline failed' }, { status: 500 });
   }

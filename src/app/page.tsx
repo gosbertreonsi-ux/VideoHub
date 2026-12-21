@@ -34,7 +34,7 @@ export default async function HomePage() {
     releaseYear: 2026,
     views: 1420
   };
-  const activeSpotlight = databaseCatalog.length > 0 ? databaseCatalog : defaultSpotlight;
+  const activeSpotlight = databaseCatalog[0];
 
   return (
     <div className="space-y-12 animate-fade-in">
@@ -143,7 +143,7 @@ export default async function HomePage() {
       </section>
 
       {/* 👑 Feature 6: Spotlight of the Day */}
-      <GameOfTheDay asset={activeSpotlight as any} />
+      {activeSpotlight && <GameOfTheDay asset={activeSpotlight} />}
 
     </div>
   );

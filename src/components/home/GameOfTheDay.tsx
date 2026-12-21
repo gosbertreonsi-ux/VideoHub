@@ -41,11 +41,11 @@ export function GameOfTheDay({ asset }: SpotlightProps) {
           </div>
           <div className="bg-[#05070c] border border-white/[0.04] p-2 rounded-xl">
             <div className="text-[9px] text-gray-500 font-black uppercase tracking-wider">Platform Score</div>
-            <div className="text-xs font-black text-[#ffb700] mt-0.5">9.8 / 10</div>
+            <div className="text-xs font-black text-[#ffb700] mt-0.5">Not rated</div>
           </div>
         </div>
         <div className="pt-2">
-          <a href={`/game/${asset.slug}`} className="inline-block bg-[#162238] border border-white/10 hover:bg-[#1e2f4d] text-white text-xs font-black uppercase tracking-wider px-5 py-3 rounded-xl transition-all shadow-md">
+          <a href={`/title/${asset.slug}`} className="inline-block bg-[#162238] border border-white/10 hover:bg-[#1e2f4d] text-white text-xs font-black uppercase tracking-wider px-5 py-3 rounded-xl transition-all shadow-md">
             View Full Details Block
           </a>
         </div>

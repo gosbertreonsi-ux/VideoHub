@@ -1,4 +1,5 @@
 import React from 'react';
+import { isAdmin } from '../../lib/admin-auth';
 import { db } from '../../lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -10,15 +11,16 @@ interface AdminPageProps {
 export default async function AdminDashboardPage({ searchParams }: AdminPageProps) {
   
   // 🛡️ Identity Verification Gate
-  const simulatedUserRole = "ADMIN"; 
+  const authorized = isAdmin(); 
 
-  if (simulatedUserRole !== "ADMIN") {
+  if (!authorized) {
     redirect('/?error=unauthorized_admin_access');
   }
 
   // Secure Server Action pipeline to safely ingest data parameters into Neon Cloud
   async function handleAddTitle(formData: FormData) {
     'use server';
+    if (!isAdmin()) redirect('/?error=unauthorized_admin_access');
 
     const name = formData.get('name') as string;
     const slug = formData.get('slug') as string ? formData.get('slug')?.toString().toLowerCase().trim() : '';
@@ -44,6 +46,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
     }
 
     let isDuplicate = false;
+    let failed = false;
 
     try {
       // 🏎️ Direct Database Ledger Ingestion Task
@@ -61,7 +64,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
         },
       });
     } catch (error: any) {
-      console.error("Database tracking caught an error:", error.message);
+      failed = true;
       // If code is P2002, it means a unique constraint URL slug collision happened in Postgres
       if (error.code === 'P2002') {
         isDuplicate = true;
@@ -73,6 +76,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
       redirect(`/admin?error=slug_already_exists&failed_slug=${slug}`);
     }
 
+    if (failed) redirect('/admin?error=publish_failed');
     // Clear stale caching snapshots to force immediate refresh layouts globally
     revalidatePath('/');
     revalidatePath('/games');
@@ -83,6 +87,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
     <div className="max-w-3xl mx-auto space-y-8 animate-page-entry">
       
       {/* 🧭 NOTIFICATION CONTROL CENTRE ALERTS BANNER PANEL */}
+      {searchParams.error && searchParams.error !== 'slug_already_exists' && <p role="alert">Publishing failed. Check your input and database connection.</p>}
       {searchParams.error === 'slug_already_exists' && (
         <div className="p-4 bg-red-950/40 border border-red-900/50 rounded-xl text-red-400 text-xs font-semibold shadow-lg">
           ⚠️ **Ingestion Rejected:** A video asset with the web route address URL <span className="underline font-mono">"{searchParams.failed_slug}"</span> already exists inside your Neon database. Please choose a unique name slug!
