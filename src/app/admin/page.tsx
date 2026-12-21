@@ -27,6 +27,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
     const slug = typeof slugInput === 'string' ? slugInput.toLowerCase().trim() : '';
     const synopsis = formData.get('synopsis') as string;
     const posterUrl = formData.get('posterUrl') as string;
+    const bannerUrl = String(formData.get('bannerUrl') || '').trim() || null;
     const releaseYear = parseInt(formData.get('releaseYear') as string);
     const sourceType = formData.get('sourceType') as any;
     const license = formData.get('license') as any;
@@ -44,7 +45,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
 
     if (sourceType === 'VIMEO' && embedIdInput) embedId = embedIdInput.trim().match(/^(?:https:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?)?(\d+)$/)?.[1] ?? null;
     const https = (value: string | null) => { try { return !!value && new URL(value).protocol === 'https:'; } catch { return false; } };
-    if (!name || name.length > 200 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 150 || !synopsis || synopsis.length > 10000 || !https(posterUrl) || !Number.isInteger(releaseYear) || releaseYear < 1888 || releaseYear > 2100 || !['OWN','YOUTUBE','VIMEO'].includes(sourceType) || !['SELF_OWNED','CC_BY','EMBED_ONLY'].includes(license) || (sourceType === 'OWN' ? !https(fileUrl) || license === 'EMBED_ONLY' : sourceType === 'YOUTUBE' ? !/^[A-Za-z0-9_-]{11}$/.test(embedId || '') : !/^\d+$/.test(embedId || ''))) {
+    if (!name || name.length > 200 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 150 || !synopsis || synopsis.length > 10000 || !https(posterUrl) || (bannerUrl !== null && !https(bannerUrl)) || !Number.isInteger(releaseYear) || releaseYear < 1888 || releaseYear > 2100 || !['OWN','YOUTUBE','VIMEO'].includes(sourceType) || !['SELF_OWNED','CC_BY','EMBED_ONLY'].includes(license) || (sourceType === 'OWN' ? !https(fileUrl) || license === 'EMBED_ONLY' : sourceType === 'YOUTUBE' ? !/^[A-Za-z0-9_-]{11}$/.test(embedId || '') : !/^\d+$/.test(embedId || ''))) {
       redirect('/admin?error=missing_required_fields');
     }
 
@@ -59,6 +60,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
           slug,
           synopsis,
           posterUrl,
+          bannerUrl,
           releaseYear,
           sourceType,
           license,
@@ -156,6 +158,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
           <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Image Cover Poster URL</label>
           <input type="url" name="posterUrl" required placeholder="https://unsplash.com" className="w-full bg-[var(--bg)] border border-white/[0.06] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[var(--accent)]" />
         </div>
+        <div className="space-y-1"><label htmlFor="bannerUrl">Landscape cinematic artwork (optional)</label><input id="bannerUrl" type="url" name="bannerUrl" placeholder="https://…/landscape.jpg" className="w-full rounded-lg p-3"/></div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="space-y-1">
             <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Release Year</label>
